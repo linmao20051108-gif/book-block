@@ -80,6 +80,7 @@ export JAVA_HOME=/path/to/Android/Studio/jbr   # Windows: set JAVA_HOME=D:\apps\
 ### 已知限制
 
 - 国产 ROM 的「自启动 / 后台限制」可能吃掉闹钟，需要手动允许自启动、关闭电池优化
+- 通知横幅默认不弹：渠道本身是 `IMPORTANCE_HIGH`（有铃声、有震动），但部分 ROM 把应用级通知设为「默认」后不弹横幅；想弹横幅要长按通知 → 更多设置 → 打开「横幅通知」或调高级别
 - 通知只发一次，不做「不处理就一直响」
 - 数据仅在本机，卸载即丢
 
@@ -143,5 +144,6 @@ Verified end-to-end on an Android 17 (API 37) emulator:
 ### Known limitations
 
 - Aggressive OEM ROMs (common on Chinese-brand phones) may kill the alarms through auto-start / background restrictions; you have to allow auto-start and disable battery optimisation manually
+- No heads-up banner by default: the channel is genuinely `IMPORTANCE_HIGH` (sound and vibration are there), but some ROMs cap the app-level importance at Default, which suppresses the banner. To get one, long-press the notification, open its settings and enable heads-up or raise the importance
 - The notification fires once; there is no "keep ringing until dismissed" behaviour
 - Data lives only on this device and is lost when the app is uninstalled
