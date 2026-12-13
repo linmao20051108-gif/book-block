@@ -1,16 +1,26 @@
-# 还书提醒（book block）
+# 还书提醒 / Book Block
+
+[简体中文](#中文) · [English](#english)
 
 一个只在安卓手机上跑的小工具：记下每本书的归还期限，到期前自动提醒，避免逾期。
 
-自用项目，不联网、不上传、无账号。卸载即清空。
+A small Android-only app: track each borrowed book's due date and get reminded before it's due, so you never return it late.
 
-## 截图
+个人项目，不联网、不上传、无账号。卸载即清空。
 
-| 进行中 | 设置 | 历史 |
+A personal project: no network, no uploads, no accounts. Uninstalling clears everything.
+
+## 截图 / Screenshots
+
+| 进行中 / Active | 设置 / Settings | 历史 / History |
 |---|---|---|
 | ![进行中](docs/screenshots/01-进行中.png) | ![设置](docs/screenshots/02-设置.png) | ![历史](docs/screenshots/03-历史.png) |
 
-## 做什么 / 不做什么
+---
+
+## 中文
+
+### 做什么 / 不做什么
 
 - 同时管多本在借图书，按到期日排序，逾期置顶标红
 - 书名 + 到期日必填；借阅日期、图书馆、备注选填
@@ -18,9 +28,9 @@
 - 到期日当天上午 **9:00** 触发，一条高优先级通知 + 系统提示音 + 震动；不抢屏、不做全屏闹钟
 - 卡片上一键「已还」（进历史、撤掉闹钟）、「续借 30 天」（重排闹钟）
 - 设置页有「提醒自检」按钮：5 秒后走同一条通道发一条测试通知，用来确认权限和声音是否真的通
-- 不做：云同步、多设备、扫码 ISBN、统计图表、多语言
+- 不做：云同步、多设备、扫码 ISBN、统计图表、界面多语言
 
-## 技术实现
+### 技术实现
 
 - Kotlin + Jetpack Compose（Material3），`minSdk 24 / targetSdk 37`，AGP 9.5 / Gradle 9.6 / Kotlin 2.2
 - 存储：手写 `SQLiteOpenHelper`（单表 `loan`），开关用 `SharedPreferences`。不用 Room 是为了避开 KSP 与激进版本号之间的构建风险
@@ -29,7 +39,7 @@
 - 权限：`POST_NOTIFICATIONS`（13+ 运行时申请）、`USE_EXACT_ALARM`（闹钟类应用，侧载自动授予）、`RECEIVE_BOOT_COMPLETED`、`VIBRATE`
 - 兜底：没有精确闹钟授权时降级为不精确闹钟，同时设置页显示警示卡片并提供跳转；通知被关闭时同样提示
 
-## 构建
+### 构建
 
 ```bash
 # JDK：Android Studio 自带 JBR 即可
@@ -40,7 +50,7 @@ export JAVA_HOME=/path/to/Android/Studio/jbr   # Windows: set JAVA_HOME=D:\apps\
 
 真机安装：`adb install -r app/build/outputs/apk/debug/app-debug.apk`
 
-## 测试
+### 测试
 
 ```bash
 ./gradlew :app:testDebugUnitTest
@@ -54,8 +64,62 @@ export JAVA_HOME=/path/to/Android/Studio/jbr   # Windows: set JAVA_HOME=D:\apps\
 2. 「测试提醒」按钮发出的通知带 `importance=4`、系统提示音、震动波形
 3. 「已还」后闹钟出现在系统 `alarm_cancelled` 记录里，记录移入历史页且可恢复
 
-## 已知限制
+### 已知限制
 
 - 国产 ROM 的「自启动 / 后台限制」可能吃掉闹钟，需要手动允许自启动、关闭电池优化
 - 通知只发一次，不做「不处理就一直响」
 - 数据仅在本机，卸载即丢
+
+---
+
+## English
+
+### What it does / doesn't do
+
+- Tracks multiple borrowed books at once, sorted by due date, overdue items pinned to the top in red
+- Title + due date required; borrow date, library and note optional
+- One global set of reminder offsets — defaults to 3 days / 1 day / on the due date, and you can add or remove them, or use any lead time from 1 to 60 days
+- Fires at **09:00** on the due date, posting one high-priority notification with the system sound and vibration. No full-screen alarm, nothing that hijacks the screen
+- Per-card actions: **Returned** (moves to history, cancels the alarms) and **Renew +30 days** (reschedules)
+- A **Test reminder** button in Settings fires one notification through the exact same path 5 seconds later, so you can confirm permissions and sound really work
+- Not included: cloud sync, multi-device, ISBN scanning, charts, app UI localisation
+
+### Implementation
+
+- Kotlin + Jetpack Compose (Material3), `minSdk 24 / targetSdk 37`, AGP 9.5 / Gradle 9.6 / Kotlin 2.2
+- Storage: a hand-written `SQLiteOpenHelper` (single `loan` table); toggles live in `SharedPreferences`. Room was skipped to avoid build risk around KSP and aggressive version bumps
+- Reminders: `AlarmManager` exact alarms. One record × one offset = one dedicated `PendingIntent`, with the requestCode derived deterministically from `loanId` + offset index; `AlarmReceiver` posts the notification when it fires
+- Full rescheduling: creating, editing, returning, renewing, changing offsets, boot, app update, and time or timezone changes all rebuild the whole alarm set, so incremental bookkeeping can never leak stale entries
+- Permissions: `POST_NOTIFICATIONS` (runtime request on Android 13+), `USE_EXACT_ALARM` (granted automatically for alarm apps on sideload), `RECEIVE_BOOT_COMPLETED`, `VIBRATE`
+- Fallbacks: without exact-alarm permission the app downgrades to inexact alarms and Settings shows a warning card with a shortcut to fix it; the same applies when notifications are turned off
+
+### Build
+
+```bash
+# JDK: Android Studio's bundled JBR is enough
+export JAVA_HOME=/path/to/Android/Studio/jbr   # Windows: set JAVA_HOME=D:\apps\android\jbr
+./gradlew :app:assembleDebug
+# Output: app/build/outputs/apk/debug/app-debug.apk
+```
+
+Install on a device: `adb install -r app/build/outputs/apk/debug/app-debug.apk`
+
+### Test
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+`ReminderMathTest` pins down seven pieces of date arithmetic: the 30-day default due date, days-left counted in calendar days, negative values when overdue, reminder offsets exactly one day apart, the 09:00 trigger time, adding days across a month boundary, and converting between picker milliseconds and local dates.
+
+Verified end-to-end on an Android 17 (API 37) emulator:
+
+1. After creating a record, `AlarmManager` scheduled the three exact `RTC_WAKEUP` alarms at 09:00 for `due-3`, `due-1` and `due` (`exactAllowReason=policy_permission`)
+2. The notification sent by the Test reminder button carried `importance=4`, the system sound and the vibration waveform
+3. After tapping Returned, the alarms showed up in the system's `alarm_cancelled` history; the record moved to the History tab and could be restored
+
+### Known limitations
+
+- Aggressive OEM ROMs (common on Chinese-brand phones) may kill the alarms through auto-start / background restrictions; you have to allow auto-start and disable battery optimisation manually
+- The notification fires once; there is no "keep ringing until dismissed" behaviour
+- Data lives only on this device and is lost when the app is uninstalled
