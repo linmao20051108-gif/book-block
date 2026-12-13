@@ -76,6 +76,14 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
+    /** 每次回到前台就 +1，用来重新核对通知/精确闹钟权限是否被用户改过 */
+    private val resumeTick = mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick.intValue++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -83,7 +91,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             BookBlockTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AppRoot()
+                    AppRoot(onResumeTick = resumeTick.intValue)
                 }
             }
         }
@@ -95,7 +103,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot() {
+private fun AppRoot(onResumeTick: Int) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -125,7 +133,7 @@ private fun AppRoot() {
         ActivityResultContracts.RequestPermission()
     ) { granted -> notifAllowed = granted }
 
-    LaunchedEffect(reloadKey) {
+    LaunchedEffect(reloadKey, onResumeTick) {
         loans = withContext(Dispatchers.IO) { BookBlockApp.store.all() }
         notifAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         exactAllowed = !ReminderScheduler.needsExactPermission(context)
@@ -241,7 +249,8 @@ private fun AppRoot() {
                                 )
                             }
                         }
-                    }
+                    },
+                    onTestReminder = { ReminderScheduler.scheduleTest(context.applicationContext) }
                 )
             }
         }
@@ -441,7 +450,8 @@ private fun SettingsTab(
     onSoundChange: (Boolean) -> Unit,
     onVibrateChange: (Boolean) -> Unit,
     onOpenNotificationSettings: () -> Unit,
-    onOpenExactAlarmSettings: () -> Unit
+    onOpenExactAlarmSettings: () -> Unit,
+    onTestReminder: () -> Unit
 ) {
     var showAddOffset by remember { mutableStateOf(false) }
 
@@ -508,6 +518,20 @@ private fun SettingsTab(
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("震动", modifier = Modifier.weight(1f))
             Switch(checked = vibrate, onCheckedChange = onVibrateChange)
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))
+
+        Text("提醒自检", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "不确定会不会响？点下面这条，5 秒后走同一条通道发一条测试通知。",
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedButton(onClick = onTestReminder) {
+            Text("现在测试一条提醒（5 秒后）")
         }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 16.dp))

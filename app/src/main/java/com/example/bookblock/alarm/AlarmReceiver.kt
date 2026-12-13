@@ -10,11 +10,16 @@ import com.example.bookblock.notify.Notifier
 class AlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
+        val appContext = context.applicationContext
+
+        if (intent.getBooleanExtra(EXTRA_TEST, false)) {
+            Notifier.showTest(appContext)
+            return
+        }
+
         val loanId = intent.getLongExtra(EXTRA_LOAN_ID, -1L)
         val offsetIndex = intent.getIntExtra(EXTRA_OFFSET_INDEX, -1)
         if (loanId <= 0 || offsetIndex < 0) return
-
-        val appContext = context.applicationContext
 
         val loan = runCatching { BookBlockApp.store.get(loanId) }.getOrNull() ?: return
         if (loan.isReturned) return
@@ -30,5 +35,6 @@ class AlarmReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_LOAN_ID = "loan_id"
         const val EXTRA_OFFSET_INDEX = "offset_index"
+        const val EXTRA_TEST = "test"
     }
 }

@@ -33,6 +33,30 @@ object ReminderScheduler {
         }
     }
 
+    /** 设置页的“测试提醒”：5 秒后走完全同一条通道发一条通知，用来确认权限和通知音都通 */
+    fun scheduleTest(context: Context, delaySeconds: Int = 5) {
+        val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            putExtra(AlarmReceiver.EXTRA_TEST, true)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            TEST_REQUEST_CODE,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val at = System.currentTimeMillis() + delaySeconds * 1000L
+        try {
+            if (canScheduleExact(am)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (e: SecurityException) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+        }
+    }
+
     fun cancelFor(context: Context, loanId: Long) {
         val am = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (index in 0 until MAX_OFFSETS) {
@@ -95,4 +119,5 @@ object ReminderScheduler {
         if (offsetDays < 0 || offsetDays >= MAX_OFFSETS) -1 else offsetDays
 
     private const val DAY_MS = 24L * 60 * 60 * 1000
+    private const val TEST_REQUEST_CODE = 999_999
 }

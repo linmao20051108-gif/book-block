@@ -112,6 +112,29 @@ object Notifier {
         }
     }
 
+    /** 设置页的测试提醒：用真实通道发一条“立刻可见”的通知 */
+    fun showTest(context: Context) {
+        ensureChannel(context)
+        val sound = BookBlockApp.prefs.soundEnabled
+        val vibrate = BookBlockApp.prefs.vibrateEnabled
+        val builder = NotificationCompat.Builder(context, channelId(sound, vibrate))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("测试提醒")
+            .setContentText("能看到这条、听到响声，说明提醒通道正常。")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            if (sound) builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+            if (vibrate) builder.setVibrate(longArrayOf(0, 400, 200, 400))
+        }
+        runCatching {
+            NotificationManagerCompat.from(context).notify(TEST_ID, builder.build())
+        }
+    }
+
     private fun channelId(sound: Boolean, vibrate: Boolean): String =
         "${CHANNEL_BASE}_s${if (sound) 1 else 0}_v${if (vibrate) 1 else 0}"
+
+    private const val TEST_ID = 999_999
 }
